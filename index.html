@@ -1,1 +1,100 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Tetris Mini App</title>
+<style>
+body {
+    background: #111;
+    color: white;
+    text-align: center;
+    font-family: Arial, sans-serif;
+}
+canvas {
+    background: black;
+    margin-top: 20px;
+    border: 2px solid white;
+}
+</style>
+</head>
+<body>
 
+<h2>🎮 Telegram Tetris</h2>
+<p>Стрелки ← → ↓, поворот ↑</p>
+
+<canvas id="game" width="200" height="400"></canvas>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+const COLS = 10, ROWS = 20, BLOCK = 20;
+ctx.scale(BLOCK, BLOCK);
+
+const SHAPES = [
+  [[1,1,1,1]],
+  [[1,1],[1,1]],
+  [[0,1,0],[1,1,1]],
+  [[1,0,0],[1,1,1]],
+  [[0,0,1],[1,1,1]]
+];
+
+let board = Array.from({length: ROWS}, () => Array(COLS).fill(0));
+
+function newPiece() {
+  const shape = SHAPES[Math.floor(Math.random()*SHAPES.length)];
+  return {shape, x: 3, y: 0};
+}
+
+let piece = newPiece();
+
+function draw() {
+  ctx.clearRect(0,0,COLS,ROWS);
+  board.forEach((r,y)=>r.forEach((v,x)=>{ if(v) drawBlock(x,y); }));
+  piece.shape.forEach((r,y)=>r.forEach((v,x)=>{
+    if(v) drawBlock(piece.x+x, piece.y+y);
+  }));
+}
+
+function drawBlock(x,y){
+  ctx.fillStyle = "cyan";
+  ctx.fillRect(x,y,1,1);
+  ctx.strokeRect(x,y,1,1);
+}
+
+function collide(px,py,shape){
+  return shape.some((r,y)=>r.some((v,x)=>{
+    if(!v) return false;
+    let nx = px+x, ny = py+y;
+    return ny>=ROWS || nx<0 || nx>=COLS || board[ny][nx];
+  }));
+}
+
+function merge(){
+  piece.shape.forEach((r,y)=>r.forEach((v,x)=>{
+    if(v) board[piece.y+y][piece.x+x]=1;
+  }));
+}
+
+function drop(){
+  if(!collide(piece.x, piece.y+1, piece.shape)){
+    piece.y++;
+  } else {
+    merge();
+    piece = newPiece();
+  }
+}
+
+document.addEventListener("keydown", e=>{
+  if(e.key==="ArrowLeft" && !collide(piece.x-1,piece.y,piece.shape)) piece.x--;
+  if(e.key==="ArrowRight" && !collide(piece.x+1,piece.y,piece.shape)) piece.x++;
+  if(e.key==="ArrowDown") drop();
+});
+
+setInterval(()=>{
+  drop();
+  draw();
+},500);
+</script>
+
+</body>
+</html>
